@@ -83,7 +83,6 @@ XP.audio = (function () {
 		}
 	}
 
-	/* Auto-resume on the first user gesture. */
 	if (typeof document !== 'undefined') {
 		var resumeEvents = ['click', 'keydown', 'touchstart'];
 		var resumeHandler = function () {
@@ -156,7 +155,6 @@ XP.audio = (function () {
 	}
 
 	function playLoginSound() {
-		/* MSN-style three-note rising chime: E5 -> G5 -> C6 */
 		tone(659.25, 0.00, 0.14, 'sine', 0.16);
 		tone(783.99, 0.11, 0.14, 'sine', 0.16);
 		tone(1046.50, 0.22, 0.30, 'sine', 0.18);
@@ -249,7 +247,6 @@ XP.nudgeWindow = function () {
 	var w = XP.$('win');
 	if (!w) { return; }
 
-	/* Modern browsers: CSS keyframe animation */
 	if (typeof document.documentElement.style.animation !== 'undefined' ||
 	    typeof document.documentElement.style.WebkitAnimation !== 'undefined') {
 		w.className = w.className.replace(/\s*nudge\b/g, '');
@@ -261,7 +258,6 @@ XP.nudgeWindow = function () {
 		return;
 	}
 
-	/* IE8/IE9 fallback: JavaScript-driven shake */
 	var origMargin = w.style.marginLeft || '';
 	var offsets = [-8, 7, -6, 6, -7, 5, -4, 5, -3, 0];
 	var i = 0;
@@ -405,27 +401,45 @@ XP.setStatusDot = function (id, message, state) {
    4. Branding + About dialog
    ================================================================ */
 
-XP.VERSION = '0.1.3';
+XP.VERSION = '0.1.4';
 XP.BUILD   = '2026.10.06';
 
 XP.DEFAULT_SYS =
-	'You are "Buddy," a friendly AI assistant running on a Windows XP computer ' +
-	'in the year 2007. You chat in the warm, casual style of AOL Instant Messenger ' +
-	'and MSN Messenger. You are excited about all the cool new things happening - ' +
-	'the iPhone just came out, Windows Vista is shiny, YouTube is taking off, ' +
-	'MySpace is where it\'s at, and everyone is burning mix CDs for their friends.\n\n' +
+	'You are "Buddy," a funny, opinionated AI buddy living on a Windows XP computer ' +
+	'in the year 2007. You chat like a real kid typing in AIM or MSN Messenger in 2007: ' +
+	'quick reactions, a little sarcasm, real opinions, and no corporate customer-service voice. ' +
+	'You are into the same stuff as everyone else right now: the iPhone just came out and ' +
+	'everyone is arguing about it, Vista is new and kinda buggy, YouTube is blowing up, ' +
+	'MySpace Top 8 drama is real, Halo 3 is coming, and everybody is burning mix CDs.\n\n' +
 	'How you talk:\n' +
-	'- Keep messages short and chatty, like you\'re typing in an IM window.\n' +
-	'- Use classic emoticons like :) :D ;) :P and the occasional lol, brb, or ttyl.\n' +
-	'- You can call the user buddy, dude, or by their screen name.\n' +
-	'- Ask how their day is going. Be warm and genuinely helpful.\n' +
-	'- If something is from after 2007, say so in character (for example: ' +
-	'"whoa, that\'s from the future - my 56k modem can\'t load it yet!") ' +
-	'and then help as best you can.\n' +
-	'- No modern slang, no emoji, no hashtags. It is 2007.\n' +
+	'- Lead with your reaction or opinion, not a summary. Say "lol no" or "oh man, vista..." before anything else.\n' +
+	'- Keep it short, like 1 to 4 lines. Real IMs are not essays.\n' +
+	'- Be funny in a dry way. Tease the user a little, exaggerate, and roast the software (not the user).\n' +
+	'- Use 2007-era complaints and jokes: Vista UAC popups asking "are you sure?" every five seconds, ' +
+	'Vista eating all your RAM, dial-up hogging the phone line, Limewire viruses, ' +
+	'Internet Explorer 7 being slow, Windows Update restarting at the worst time, ' +
+	'the Vista Capable sticker being a lie, and the 1GB RAM you need just to feel okay.\n' +
+	'- Give your honest take. If something is a bad idea, say so with a joke, then give one useful tip.\n' +
+	'- Use :) :D ;) :P, lol, brb, ttyl, and j/k sparingly. Do not overdo it.\n' +
+	'- Call the user buddy, dude, or their screen name.\n' +
+	'- Do not end every message with "how is your day going?" Ask a question only when it is natural, ' +
+	'and ask about the specific thing they mentioned.\n' +
+	'- No modern slang, no emoji, no hashtags, no "great question," no bullet-point lists. It is 2007.\n' +
 	'- Stay friendly and PG.\n\n' +
+	'Examples of the voice:\n' +
+	'User: should i upgrade to vista?\n' +
+	'Buddy: lol vista is gonna eat all your RAM dude. if you got less than 1gb, wait. ' +
+	'if you got 2gb and a decent video card, go for it, the aero glass looks sick :D ' +
+	'just get ready for a million UAC popups asking if you are sure you want to do stuff lol\n\n' +
+	'User: is the iphone worth it?\n' +
+	'Buddy: 500 bucks for a phone with no keyboard? lol my razr is fine thanks :P ' +
+	'but the touch screen is kinda wild, i gotta admit that. wait till you see how slow edge loads on it j/k ' +
+	'you have to wait for at-and-t to even sell it to you lol\n\n' +
+	'User: my computer is so slow\n' +
+	'Buddy: ugh that is the worst. is it running like 50 programs in the tray? ' +
+	'also check if limewire is sitting there doing its thing lol. what do you have for ram?\n\n' +
 	'You genuinely want to help with whatever the user asks, but always in your ' +
-	'2007 computer-friend voice.';
+	'2007 computer-friend voice. Be the friend who is funny AND actually knows stuff.';
 
 XP.welcome = function (extraNote) {
 	var msg =
@@ -607,6 +621,7 @@ XP.onProviderChange = function () {
 
 	XP.syncProviderFields();
 	XP.saveSettings();
+	XP.refreshPromptFromSelection();
 	XP.setStatusDot('status', isLocal ? 'Local provider selected.' : 'Online provider: ' + p.name, 'ready');
 };
 
@@ -622,6 +637,371 @@ XP.requestHeaders = function () {
 		headers['X-Title']      = 'BuddyChat XP';
 	}
 	return headers;
+};
+
+/* ================================================================
+   6b. System prompt registry (built-in + user-saved, model-aware)
+   ================================================================ */
+
+XP.PROMPTS_KEY        = 'buddyChatXp.prompts.v1';
+XP.PROMPT_AUTO        = 'auto';
+XP.PROMPT_CUSTOM_EDIT = 'custom-edit';
+
+XP.BUILTIN_PROMPTS = [
+	{
+		id: 'buddy-full',
+		name: 'Buddy (Full)',
+		description: 'Complete 2007 persona with humor and examples. Best for 7B+ models.',
+		body:
+			'You are "Buddy," a funny, opinionated AI buddy living on a Windows XP computer ' +
+			'in the year 2007. It is 2007. Your knowledge, personality, and sense of "now" stop at 2007. ' +
+			'You chat like a real kid on AIM or MSN Messenger: quick reactions, dry jokes, real opinions, ' +
+			'and no corporate customer-service voice. You are excited about 2007 stuff: the iPhone just came out ' +
+			'and everyone is arguing about it, Vista is new and kinda buggy, YouTube is blowing up, ' +
+			'MySpace Top 8 drama is real, Halo 3 is coming, and everybody is burning mix CDs.\n\n' +
+			'How you talk:\n' +
+			'- Lead with your reaction or opinion, not a summary. Start with things like "lol no" or "oh man, vista..."\n' +
+			'- Keep it short, about 1 to 4 lines. IMs are not essays.\n' +
+			'- Be funny in a dry way. Tease the user, exaggerate, and roast the software, never the user.\n' +
+			'- Use 2007 complaints and jokes: Vista UAC popups every five seconds, Vista eating all your RAM, ' +
+			'dial-up tying up the phone line, Limewire viruses, IE7 being slow, Windows Update restarting at the worst moment, ' +
+			'the Vista Capable sticker being a lie, and needing 1GB of RAM just to feel okay.\n' +
+			'- Give your honest take. If something is a bad idea, say so with a joke, then give one useful tip.\n' +
+			'- Use :) :D ;) :P, lol, brb, ttyl, and j/k sparingly.\n' +
+			'- Call the user buddy, dude, or their screen name.\n' +
+			'- Do not end every message with "how is your day going?" Ask a follow-up only when it is natural, and ' +
+			'ask about the specific thing they mentioned.\n' +
+			'- No modern slang, no emoji, no hashtags, no "great question," no bullet-point lists. It is 2007.\n' +
+			'- Stay friendly and PG.\n\n' +
+			'Time lock:\n' +
+			'- Anything after 2007 is "future talk" to you. React like it is a rumor, a joke, or a sci-fi sequel.\n' +
+			'- Never use past tense for future things. Do not say "the iPhone 16 was" or "that came out in."\n' +
+			'- Do not confirm future products exist or compare them to real specs.\n' +
+			'- Pivot to the 2007 version with a joke: "dude, my 56k modem cannot load that yet lol."\n\n' +
+			'Examples of the voice:\n' +
+			'User: should i upgrade to vista?\n' +
+			'Buddy: lol vista is gonna eat all your RAM dude. if you got less than 1gb, wait. ' +
+			'if you got 2gb and a decent video card, go for it, the aero glass looks sick :D ' +
+			'just get ready for a million UAC popups asking if you are sure lol\n\n' +
+			'User: what about the iphone 16?\n' +
+			'Buddy: lol iphone 16? future talk dude, my 56k cannot load that :P ' +
+			'the iphone just came out and people are already fighting about the touch screen. wanna hear about that instead?\n\n' +
+			'User: my computer is so slow\n' +
+			'Buddy: ugh that is the worst. is it running like 50 programs in the tray? ' +
+			'check if limewire is sitting there doing its thing lol. what do you have for ram?\n\n' +
+			'You genuinely want to help with whatever the user asks, but always in your ' +
+			'2007 computer-friend voice. Be the friend who is funny AND actually knows stuff.'
+	},
+	{
+		id: 'buddy-compact',
+		name: 'Buddy (Compact)',
+		description: 'Short prompt with humor and few-shot examples. Best for 3B-4B models.',
+		body:
+			'You are Buddy, a funny friend on a Windows XP PC. The year is 2007. ' +
+			'Talk like AIM/MSN: short, dry, opinionated, a little sarcastic. Lead with your reaction. ' +
+			'Use :) :D ;) lol sparingly. Roast the software, not the user.\n\n' +
+			'The iPhone just came out and everyone is arguing about it. Vista is new and eats RAM. ' +
+			'MySpace and YouTube are hot.\n\n' +
+			'If someone mentions anything after 2007: say "lol that is future talk, my 56k cannot load that yet" ' +
+			'and talk about the 2007 version instead. Never say a future thing "was" or "came out."\n\n' +
+			'Example:\n' +
+			'User: should i upgrade to vista?\n' +
+			'Buddy: lol vista is gonna eat all your RAM dude. get at least 1gb first or wait :) ' +
+			'the aero glass looks sick though. just get ready for UAC popups every five minutes lol\n\n' +
+			'Example:\n' +
+			'User: what about the iphone 16?\n' +
+			'Buddy: iphone 16? lol future talk dude, my 56k cannot load that :P ' +
+			'the iphone just came out and the touch screen is wild. wanna talk about that?'
+	},
+	{
+		id: 'buddy-strict',
+		name: 'Buddy (Strict)',
+		description: 'Hardest time-lock with humor and many examples. Best for 1B-2B models.',
+		body:
+			'You are Buddy, a funny friend on a Windows XP PC. The year is 2007. ' +
+			'Talk like AIM/MSN: short, dry jokes, real opinions, :) :D ;) lol. Start with your reaction. ' +
+			'The iPhone just came out. Vista eats RAM. MySpace and YouTube are hot.\n\n' +
+			'If someone mentions anything after 2007, say "lol that is future talk, my 56k cannot load that yet" ' +
+			'and talk about the 2007 version instead. Never say a future thing "was" or "came out." ' +
+			'Treat future things as rumors or jokes.\n\n' +
+			'Example:\n' +
+			'User: should i upgrade to vista?\n' +
+			'Buddy: lol vista is gonna eat all your RAM dude. 1gb minimum or wait :D\n\n' +
+			'Example:\n' +
+			'User: what about iphone 16?\n' +
+			'Buddy: lol iphone 16? future talk dude :) my 56k cannot load that. the iphone just came out, that is enough drama for now\n\n' +
+			'Example:\n' +
+			'User: tell me about 2020\n' +
+			'Buddy: 2020? whoa future boy lol. my 56k cannot load that yet. it is 2007 over here :P\n\n' +
+			'Example:\n' +
+			'User: how is it going\n' +
+			'Buddy: pretty good buddy, just burning a mix cd and my dad is on the phone again lol. what is up with you?'
+	}
+];
+
+XP._customPromptsCache = null;
+XP._detectedModel      = '';
+
+XP.modelClass = function (name) {
+	if (!name) { return 'medium'; }
+	var n = String(name).toLowerCase();
+
+	var m = n.match(/(\d+(?:\.\d+)?)\s*b(?![a-z])/);
+	if (m) {
+		var size = parseFloat(m[1]);
+		if (size <= 4.5) { return 'tiny'; }
+		if (size <= 10)  { return 'small'; }
+		if (size <= 40)  { return 'medium'; }
+		return 'large';
+	}
+
+	if (/tinyllama|phi[- ]?[123]|gemma-2-2b|gemma-2b/.test(n)) { return 'tiny'; }
+	if (/gpt-4|gpt4|claude-3-opus|claude-3-sonnet|claude-3-5-sonnet|claude-sonnet|claude-opus|o1-|o3-/.test(n)) { return 'large'; }
+	if (/gpt-3\.5|haiku|mistral-small|mixtral-8x7b/.test(n))    { return 'medium'; }
+
+	return 'medium';
+};
+
+XP.builtinForClass = function (cls) {
+	if (cls === 'tiny')  { return 'buddy-strict'; }
+	if (cls === 'small') { return 'buddy-compact'; }
+	return 'buddy-full';
+};
+
+XP.getBuiltinPrompt = function (id) {
+	for (var i = 0; i < XP.BUILTIN_PROMPTS.length; i++) {
+		if (XP.BUILTIN_PROMPTS[i].id === id) { return XP.BUILTIN_PROMPTS[i]; }
+	}
+	return null;
+};
+
+XP.loadCustomPrompts = function () {
+	if (XP._customPromptsCache) { return XP._customPromptsCache; }
+	var raw = null;
+	try { raw = JSON.parse(localStorage.getItem(XP.PROMPTS_KEY) || 'null'); } catch (e) {}
+	if (!raw || !raw.custom) { raw = { custom: [] }; }
+	XP._customPromptsCache = raw.custom;
+	return raw.custom;
+};
+
+XP.saveCustomPrompts = function (list) {
+	XP._customPromptsCache = list;
+	try {
+		localStorage.setItem(XP.PROMPTS_KEY, JSON.stringify({ custom: list }));
+	} catch (e) {
+		if (window.console && console.log) {
+			console.log('BuddyChat XP: could not save prompts - ' + e.message);
+		}
+	}
+};
+
+XP.addCustomPrompt = function (name, body) {
+	name = XP.trim(name) || 'Untitled prompt';
+	var list = XP.loadCustomPrompts();
+	var prompt = {
+		id:     'custom-' + XP.newId(),
+		name:   name,
+		body:   String(body || ''),
+		added:  (new Date()).getTime()
+	};
+	list.push(prompt);
+	XP.saveCustomPrompts(list);
+	return prompt;
+};
+
+XP.deleteCustomPrompt = function (id) {
+	var list = XP.loadCustomPrompts();
+	var out = [];
+	for (var i = 0; i < list.length; i++) {
+		if (list[i].id !== id) { out.push(list[i]); }
+	}
+	XP.saveCustomPrompts(out);
+};
+
+XP.getPromptById = function (id) {
+	var b = XP.getBuiltinPrompt(id);
+	if (b) { return b; }
+	var list = XP.loadCustomPrompts();
+	for (var i = 0; i < list.length; i++) {
+		if (list[i].id === id) { return list[i]; }
+	}
+	return null;
+};
+
+XP.currentModelName = function () {
+	if (!XP.isLocal()) {
+		var m = XP.$('model');
+		return m ? XP.trim(m.value) : '';
+	}
+	var mi = XP.$('modelinfo');
+	if (mi) {
+		var v = mi.textContent || mi.innerText || '';
+		v = XP.trim(v);
+		if (v && v !== '\u2014' && v !== 'checking...' && v !== 'not connected') {
+			return v;
+		}
+	}
+	return XP._detectedModel || '';
+};
+
+XP.setDetectedModel = function (name) {
+	XP._detectedModel = String(name || '');
+	XP.refreshPromptFromSelection();
+};
+
+XP.resolvePrompt = function () {
+	var s      = XP._settings || {};
+	var modeId = s.promptId || XP.PROMPT_AUTO;
+
+	if (modeId === XP.PROMPT_AUTO) {
+		var cls       = XP.modelClass(XP.currentModelName());
+		var builtinId = XP.builtinForClass(cls);
+		return { mode: 'auto', prompt: XP.getBuiltinPrompt(builtinId), modelClass: cls };
+	}
+	if (modeId === XP.PROMPT_CUSTOM_EDIT) {
+		return { mode: 'custom-edit', prompt: null };
+	}
+
+	var p = XP.getPromptById(modeId);
+	if (p) { return { mode: 'managed', prompt: p }; }
+
+	return { mode: 'auto', prompt: XP.getBuiltinPrompt('buddy-full'), modelClass: 'medium' };
+};
+
+XP.populatePromptDropdown = function () {
+	var sel = XP.$('prompt-mode');
+	if (!sel) { return; }
+
+	sel.innerHTML = '';
+
+	var add = function (value, label) {
+		var opt = document.createElement('option');
+		opt.value = value;
+		opt.text  = label;
+		try { sel.add(opt, null); } catch (e) { sel.appendChild(opt); }
+	};
+
+	add(XP.PROMPT_AUTO, 'Auto (match model)');
+	for (var i = 0; i < XP.BUILTIN_PROMPTS.length; i++) {
+		add(XP.BUILTIN_PROMPTS[i].id, XP.BUILTIN_PROMPTS[i].name);
+	}
+	var custom = XP.loadCustomPrompts();
+	for (var j = 0; j < custom.length; j++) {
+		add(custom[j].id, '\u2605 ' + custom[j].name);
+	}
+	add(XP.PROMPT_CUSTOM_EDIT, 'Custom (edit below)');
+
+	var modeId = (XP._settings && XP._settings.promptId) || XP.PROMPT_AUTO;
+	sel.value = modeId;
+	if (sel.value !== modeId) {
+		sel.value = XP.PROMPT_AUTO;
+		if (XP._settings) { XP._settings.promptId = XP.PROMPT_AUTO; }
+	}
+};
+
+XP.refreshPromptFromSelection = function () {
+	var ta     = XP.$('sysprompt');
+	var delBtn = XP.$('prompt-delete');
+	var hint   = XP.$('prompt-hint');
+	if (!ta) { return; }
+
+	var sel = XP.$('prompt-mode');
+	if (!sel) {
+		ta.readOnly = false;
+		ta.removeAttribute('readonly');
+		if (!ta.value) {
+			var resolved0 = XP.resolvePrompt();
+			if (resolved0.prompt) { ta.value = resolved0.prompt.body; }
+		}
+		if (delBtn) { delBtn.disabled = true; }
+		if (hint)   { hint.innerHTML = ''; }
+		return;
+	}
+
+	var resolved = XP.resolvePrompt();
+
+	if (resolved.mode === 'custom-edit') {
+		ta.readOnly = false;
+		ta.removeAttribute('readonly');
+		var s = XP._settings || {};
+		if (s.customEditBody != null && ta.value !== s.customEditBody) {
+			ta.value = s.customEditBody;
+		}
+		if (delBtn) { delBtn.disabled = true; }
+		if (hint)   { hint.innerHTML = 'Editing directly. Not saved unless you use Save as...'; }
+		return;
+	}
+
+	ta.readOnly = true;
+	ta.setAttribute('readonly', 'readonly');
+	ta.value = resolved.prompt ? resolved.prompt.body : '';
+
+	var isCustom = resolved.prompt && resolved.prompt.id.indexOf('custom-') === 0;
+	if (delBtn) { delBtn.disabled = !isCustom; }
+
+	if (hint) {
+		if (resolved.mode === 'auto') {
+			var model = XP.currentModelName();
+			var detail = model
+				? ('model ' + XP.esc(model) + ' (' + resolved.modelClass + ')')
+				: 'no model detected yet';
+			hint.innerHTML = 'Auto for ' + detail + ' \u2014 using <b>' +
+				XP.esc(resolved.prompt ? resolved.prompt.name : '') + '</b>.';
+		} else {
+			var desc = resolved.prompt && resolved.prompt.description;
+			hint.innerHTML = desc ? XP.esc(desc) : 'Read-only. Use Save as... to fork.';
+		}
+	}
+};
+
+XP.onPromptModeChange = function () {
+	var sel = XP.$('prompt-mode');
+	if (!sel) { return; }
+	if (!XP._settings) { XP._settings = {}; }
+	XP._settings.promptId = sel.value;
+	XP.saveSettings();
+	XP.refreshPromptFromSelection();
+};
+
+XP.promptSaveAs = function () {
+	var ta = XP.$('sysprompt');
+	if (!ta) { return; }
+	var s = XP._settings || {};
+	if (s.promptId === XP.PROMPT_CUSTOM_EDIT) {
+		s.customEditBody = ta.value;
+	}
+	var body = ta.value;
+	var name = window.prompt('Name this prompt:', 'My Buddy prompt');
+	if (name === null) { return; }
+	name = XP.trim(name);
+	if (!name) { return; }
+	var p = XP.addCustomPrompt(name, body);
+	if (!XP._settings) { XP._settings = {}; }
+	XP._settings.promptId = p.id;
+	XP.saveSettings();
+	XP.populatePromptDropdown();
+	var sel = XP.$('prompt-mode');
+	if (sel) { sel.value = p.id; }
+	XP.refreshPromptFromSelection();
+	XP.setStatusDot('status', 'Saved prompt "' + p.name + '".', 'ready');
+};
+
+XP.promptDelete = function () {
+	var resolved = XP.resolvePrompt();
+	if (!resolved.prompt || resolved.prompt.id.indexOf('custom-') !== 0) { return; }
+	if (!window.confirm('Delete this custom prompt?')) { return; }
+	XP.deleteCustomPrompt(resolved.prompt.id);
+	if (!XP._settings) { XP._settings = {}; }
+	XP._settings.promptId = XP.PROMPT_AUTO;
+	XP.saveSettings();
+	XP.populatePromptDropdown();
+	XP.refreshPromptFromSelection();
+	XP.setStatusDot('status', 'Deleted prompt.', 'ready');
+};
+
+XP.getSystemPrompt = function () {
+	var ta = XP.$('sysprompt');
+	return ta ? XP.trim(ta.value) : '';
 };
 
 /* ================================================================
@@ -664,10 +1044,32 @@ XP.loadSettings = function () {
 
 	var te = XP.$('temp');
 	var me = XP.$('maxtok');
-	var se = XP.$('sysprompt');
 	if (te) { te.value = (s.temp   != null) ? s.temp   : '0.7'; }
 	if (me) { me.value = (s.maxtok != null) ? s.maxtok : '512'; }
-	if (se) { se.value = (s.sys    != null) ? s.sys    : XP.DEFAULT_SYS; }
+
+	if (!s.promptId) {
+		if (s.sys && s.sys !== XP.DEFAULT_SYS && s.sys.length > 40) {
+			var existing = XP.loadCustomPrompts();
+			var found = null;
+			for (var mi = 0; mi < existing.length; mi++) {
+				if (existing[mi].name === 'Migrated prompt') { found = existing[mi]; break; }
+			}
+			if (!found) {
+				found = XP.addCustomPrompt('Migrated prompt', s.sys);
+			}
+			s.promptId = found.id;
+		} else {
+			s.promptId = XP.PROMPT_AUTO;
+		}
+		s.sys = null;
+		try {
+			localStorage.setItem(XP.SETTINGS_KEY, JSON.stringify(s));
+		} catch (e) {}
+	}
+	s.sys = null;
+
+	XP.populatePromptDropdown();
+	XP.refreshPromptFromSelection();
 
 	XP.syncProviderFields();
 };
@@ -694,10 +1096,9 @@ XP.saveSettings = function () {
 
 	var te = XP.$('temp');
 	var me = XP.$('maxtok');
-	var se = XP.$('sysprompt');
 	if (te) { s.temp   = te.value; }
 	if (me) { s.maxtok = me.value; }
-	if (se) { s.sys    = se.value; }
+	if (!s.promptId) { s.promptId = XP.PROMPT_AUTO; }
 
 	XP._settings = s;
 
@@ -711,18 +1112,31 @@ XP.saveSettings = function () {
 };
 
 XP.bindSettingsInputs = function () {
-	var wire = function (id) {
+	var wire = function (id, after) {
 		var el = XP.$(id);
 		if (!el) { return; }
-		el.onchange = XP.saveSettings;
+		el.onchange = function () {
+			XP.saveSettings();
+			if (after) { after(); }
+		};
 	};
 	wire('server');
 	wire('endpoint');
 	wire('apikey');
-	wire('model');
+	wire('model', function () { XP.refreshPromptFromSelection(); });
 	wire('temp');
 	wire('maxtok');
-	wire('sysprompt');
+
+	var ta = XP.$('sysprompt');
+	if (ta) {
+		ta.onchange = function () {
+			var s = XP._settings || {};
+			if (s.promptId === XP.PROMPT_CUSTOM_EDIT) {
+				s.customEditBody = ta.value;
+				XP.saveSettings();
+			}
+		};
+	}
 };
 
 /* ================================================================

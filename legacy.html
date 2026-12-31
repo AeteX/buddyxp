@@ -19,9 +19,237 @@ if (document.documentMode && document.documentMode < 10) {
 </head>
 <body onload="init();">
 
-<!-- BODY IDENTICAL TO index.html. Copy the entire <div id="win"> block from index.html. -->
 <div id="win">
-	<!-- paste the entire #win block from index.html here -->
+	<div id="titlebar">
+		<table width="100%" border="0" cellpadding="0" cellspacing="0">
+			<tr>
+				<td height="26" class="tbtext">
+					<img src="docs/favicon-16x16.png" width="16" height="16" alt="" class="tb-appicon">BuddyChat XP<span class="tb-sep"> &mdash; </span><span class="tb-byline">AeteX Interactive</span>
+				</td>
+				<td height="26" align="right" width="92">
+					<a href="#" class="tbtn" title="Minimize" onclick="alert('You can\'t minimize a website. :)\n\nBut nice try.'); return false;">_</a><a
+					   href="#" class="tbtn" title="Maximize" onclick="alert('It\'s already as big as it gets.\n\nTry your browser\'s fullscreen mode (F11).'); return false;"><span class="sq"></span></a><a
+					   href="#" class="tbtn tclose" title="Close" onclick="alert('This window belongs to your browser, not to BuddyChat XP.\n\nUse the real close button up there. ;)'); return false;">&times;</a>
+				</td>
+			</tr>
+		</table>
+	</div>
+
+	<div id="menubar">
+		<a href="#" onclick="XP.menuFile(); return false;">File</a><a href="#"
+		   onclick="XP.menuEdit(); return false;">Edit</a><a href="#"
+		   onclick="XP.menuView(); return false;">View</a><a href="#"
+		   onclick="clearChat(); return false;">Clear</a><a href="#"
+		   onclick="testConnection(); return false;">Connect</a><a href="#"
+		   onclick="XP.menuHelp(); return false;">Help</a>
+	</div>
+
+	<div id="toolbar">
+		<button type="button" class="tbar-btn" onclick="newChat();" title="Start a new conversation">
+			<span class="tbar-dot blue"></span>New Chat
+		</button>
+		<button type="button" class="tbar-btn" onclick="sendNudge();" title="Shake the window (MSN-style nudge)">
+			<span class="tbar-dot red"></span>Nudge
+		</button>
+		<span class="tbar-sep"></span>
+		<button type="button" class="tbar-btn" onclick="testConnection();" title="Ping the model server">
+			<span class="tbar-dot green"></span>Test Connection
+		</button>
+		<span class="tbar-sep"></span>
+		<button type="button" class="tbar-btn" onclick="XP.showAbout();" title="About BuddyChat XP">
+			<span class="tbar-dot gold"></span>About
+		</button>
+		<button type="button" class="tbar-btn" onclick="XP.menuHelp();" title="Keyboard shortcuts and quick start">
+			<span class="tbar-dot red"></span>Help
+		</button>
+		<span class="tbar-sep"></span>
+		<button type="button" class="tbar-btn" id="sound-toggle" onclick="toggleSound();" title="Toggle sound effects">
+			<span class="tbar-dot green" id="sound-dot"></span><span id="sound-label">Sound On</span>
+		</button>
+	</div>
+
+	<div id="client">
+		<table width="100%" border="0" cellpadding="0" cellspacing="0">
+			<tr>
+				<td valign="top">
+					<div id="log"></div>
+					<div id="composer">
+						<table width="100%" border="0" cellpadding="0" cellspacing="0">
+							<tr>
+								<td valign="top">
+									<textarea id="input" rows="3" wrap="soft"
+									          onkeydown="return onKeyDown(event);"></textarea>
+								</td>
+								<td valign="top" width="86" align="right" style="padding-left:6px;">
+									<button type="button" id="sendbtn" class="xbtn" onclick="sendMessage();">Send</button><br>
+									<button type="button" id="stopbtn" class="xbtn" onclick="stopMessage();">Stop</button><br>
+									<button type="button" class="xbtn" onclick="clearChat();">Clear</button>
+								</td>
+							</tr>
+						</table>
+					</div>
+				</td>
+				<td valign="top" width="190" style="padding-left:8px;">
+
+					<div class="pane">
+						<div class="panehead">Connection</div>
+						<div class="panebody">
+							<span class="flabel">Provider</span>
+							<select id="provider" class="xinput"></select>
+							<div class="field-gap"></div>
+
+							<div id="local-fields">
+								<span class="flabel">Server URL</span>
+								<input type="text" id="server" class="xinput" value="http://localhost:8080/v1">
+							</div>
+
+							<div id="online-fields" style="display:none;">
+								<span class="flabel">Endpoint</span>
+								<input type="text" id="endpoint" class="xinput" value="">
+								<div class="field-gap"></div>
+								<span class="flabel">API Key</span>
+								<input type="password" id="apikey" class="xinput" value="" autocomplete="off">
+								<div class="field-gap"></div>
+								<span class="flabel">Model</span>
+								<input type="text" id="model" class="xinput" value="">
+								<div class="hint warn" id="key-warning" style="display:none;">
+									Your API key is saved in this browser's local storage. Don't use a shared computer.
+								</div>
+							</div>
+
+							<button type="button" class="xbtn" style="width:60px; margin-top:5px;"
+							        onclick="testConnection();">Test</button>
+							<div class="hint">Model: <span id="modelinfo">&mdash;</span></div>
+						</div>
+					</div>
+
+					<div class="pane">
+						<div class="panehead">Buddy's Memory</div>
+						<div class="panebody">
+							<label class="mem-check">
+								<input type="checkbox" id="memory-enabled" checked>
+								Remember across chats
+							</label>
+							<div id="memory-list" class="xp-list" style="max-height:100px;"></div>
+							<div class="xp-minirow">
+								<button type="button" class="xbtn" onclick="rememberThisChat();">Remember this</button>
+								<button type="button" class="xbtn" onclick="forgetAll();">Forget all</button>
+							</div>
+						</div>
+					</div>
+
+					<div class="pane">
+						<div class="panehead">History</div>
+						<div class="panebody">
+							<div id="history-list" class="xp-list" style="max-height:120px;"></div>
+							<div class="xp-minirow">
+								<button type="button" class="xbtn" onclick="newChat();">New</button>
+								<button type="button" class="xbtn" onclick="deleteCurrentChat();">Delete</button>
+							</div>
+						</div>
+					</div>
+
+					<div class="pane">
+						<div class="panehead">Generation</div>
+						<div class="panebody">
+							<span class="flabel">Temperature</span>
+							<input type="text" id="temp" class="xinput" value="0.7" size="6">
+							<div style="height:6px;"></div>
+							<span class="flabel">Max tokens</span>
+							<input type="text" id="maxtok" class="xinput" value="512" size="6">
+						</div>
+					</div>
+
+					<div class="pane">
+						<div class="panehead">System Prompt</div>
+						<div class="panebody">
+							<span class="flabel">Mode</span>
+							<select id="prompt-mode" class="xinput" onchange="XP.onPromptModeChange();"></select>
+							<div class="field-gap"></div>
+							<div class="xp-minirow">
+								<button type="button" class="xbtn" onclick="XP.promptSaveAs();">Save as...</button>
+								<button type="button" class="xbtn" id="prompt-delete" onclick="XP.promptDelete();" disabled>Delete</button>
+							</div>
+							<div class="field-gap"></div>
+							<textarea id="sysprompt" class="xtarea" rows="6" wrap="soft"></textarea>
+							<div class="hint" id="prompt-hint">Auto-picks the best prompt for your model.</div>
+						</div>
+					</div>
+
+					<div class="productmark">
+						<span class="pm-powered">Powered by</span>
+						<span class="aetex-sigil"><span class="aetex-sigil-a">A</span>ete<span class="aetex-sigil-x">X</span></span>
+						<span class="pm-version">v0.1.4 &bull; Est. 2025</span>
+					</div>
+
+				</td>
+			</tr>
+		</table>
+	</div>
+
+	<div id="statusbar">
+		<table width="100%" border="0" cellpadding="0" cellspacing="0">
+			<tr>
+				<td class="statuscell" width="50%"><span id="status">Ready</span></td>
+				<td class="statuscell" width="25%">Model: <span id="modelinfo-status">&mdash;</span></td>
+				<td class="statuscell" width="25%" align="right">v0.1.4 &nbsp;|&nbsp; &copy; 2025 AeteX Interactive</td>
+			</tr>
+		</table>
+	</div>
+
+	<div id="about-overlay"></div>
+
+	<div id="about-dialog" class="about-dialog">
+		<div class="about-titlebar">
+			<table width="100%" border="0" cellpadding="0" cellspacing="0">
+				<tr>
+					<td class="about-titletext">About BuddyChat XP</td>
+					<td align="right" width="26">
+						<a href="#" class="tbtn tclose" onclick="XP.closeAbout(); return false;" title="Close">&times;</a>
+					</td>
+				</tr>
+			</table>
+		</div>
+		<div class="about-body">
+			<div class="about-brand">
+				<div class="aetex-mark"><span class="aetex-a">A</span>ete<span class="aetex-x">X</span></div>
+				<div class="aetex-interactive">INTERACTIVE</div>
+			</div>
+			<div class="about-product">
+				<div class="about-product-name">BuddyChat XP</div>
+				<div class="about-version">Version 0.1.4 &nbsp;&bull;&nbsp; Est. 2025</div>
+			</div>
+			<div class="about-divider"></div>
+			<div class="about-copyright">
+				Copyright &copy; 2025 AeteX Interactive.<br>
+				Released under the MIT License.
+			</div>
+			<div class="about-legal">
+				This program is free software released under the MIT License.
+				You are free to use, copy, modify, merge, publish, distribute,
+				sublicense, and/or sell copies, provided the copyright notice
+				and this permission notice are preserved in all copies.
+				<br><br>
+				THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+				EXPRESS OR IMPLIED.
+			</div>
+			<div class="about-license">
+				Licensed to:<br>
+				<strong>A Friend of AeteX</strong>
+			</div>
+			<div class="about-url">
+				<a href="https://aetex.is-a.dev" target="_blank" rel="noopener">aetex.is-a.dev</a>
+			</div>
+			<div class="about-ossnote">
+				Source code available on request.<br>
+				Bug reports and pull requests welcome.
+			</div>
+		</div>
+		<div class="about-buttons">
+			<button type="button" class="xbtn" onclick="XP.closeAbout();">OK</button>
+		</div>
+	</div>
+
 </div>
 
 <script src="xp-common.js"></script>
@@ -489,14 +717,17 @@ function testConnection() {
 			}
 			XP.$('modelinfo').innerHTML = XP.esc(name);
 			if (mis) { mis.innerHTML = XP.esc(name); }
+			XP.setDetectedModel(name);
 			XP.setStatusDot('status', 'Connected \u2014 ' + p.name + '.', 'ready');
 		} else if (s === 401 || s === 403) {
 			XP.$('modelinfo').innerHTML = 'bad key';
 			if (mis) { mis.innerHTML = 'bad key'; }
+			XP.setDetectedModel('');
 			XP.setStatusDot('status', p.name + ': bad API key.', 'error');
 		} else {
 			XP.$('modelinfo').innerHTML = 'not connected';
 			if (mis) { mis.innerHTML = 'not connected'; }
+			XP.setDetectedModel('');
 			XP.setStatusDot('status', p.name + ': cannot connect.', 'error');
 		}
 	};
@@ -535,6 +766,7 @@ function init() {
 	XP.$('endpoint').onchange = function () { XP.saveSettings(); testConnection(); };
 	XP.$('apikey').onchange   = function () { XP.saveSettings(); XP.syncProviderFields(); testConnection(); };
 	XP.$('model').onchange    = function () { XP.saveSettings(); testConnection(); };
+	XP.$('prompt-mode').onchange = XP.onPromptModeChange;
 
 	var id = XP.storage.currentId();
 	var conv = id ? XP.storage.get(id) : null;

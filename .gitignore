@@ -24,3 +24,6 @@ yarn-error.log*
 # Python cache (in case anyone puts a .py in here)
 __pycache__/
 *.py[cod]
+
+# Personal to-do list
+to-do.txt

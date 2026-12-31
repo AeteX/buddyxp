@@ -23,7 +23,7 @@
 
 set -e
 
-VERSION="0.1.3"
+VERSION="0.1.4"
 REPO="Aetex/buddyxp"
 
 OS_NAME="$(uname -s)"

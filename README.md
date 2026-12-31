@@ -8,8 +8,8 @@ that works. The default persona is **Buddy**, a friendly 2007-era IM buddy who
 avoids emoji and talks like it is still AIM and MSN Messenger.
 
 Runs against a local `llama serve` instance or any hosted OpenAI-compatible
-API. Conversation history, cross-chat memory, and a proper IM sound kit are
-all built in.
+API. Conversation history, cross-chat memory, model-aware system prompts, and
+a proper IM sound kit are all built in.
 
 <p align="center">
   <img src="docs/screenshot-xp.png" alt="BuddyChat XP running in Internet Explorer on Windows XP" width="48%">
@@ -309,9 +309,102 @@ fact averaging 8 words, the preamble tops out around 800 tokens per
 message. On most providers that's fractions of a cent, but it's worth
 knowing.
 
-Everything else about BuddyChat XP stays local. Conversations and memory
-live in your browser's `localStorage`. Nothing is sent anywhere except
-the provider you've explicitly selected.
+Everything else about BuddyChat XP stays local. Conversations, memory,
+and saved prompts live in your browser's `localStorage`. Nothing is sent
+anywhere except the provider you've explicitly selected.
+
+---
+
+## System prompts
+
+BuddyChat XP ships with three built-in Buddy prompts, lets you save your
+own, and can auto-pick the right one for whatever model you're talking to.
+
+The **System Prompt** pane in the sidebar has a **Mode** dropdown. The
+options are:
+
+| Mode | What it does |
+|---|---|
+| Auto (match model) | Picks a built-in prompt based on the current model's size. Default. |
+| Buddy (Full) | The complete 2007 persona. Best for 7B+ models. |
+| Buddy (Compact) | Short prompt with one few-shot example. Best for 3B–4B models. |
+| Buddy (Strict) | Hardest time-lock with several examples. Best for 1B–2B models. |
+| Custom (edit below) | Free-form — the textarea unlocks and anything you type is sent verbatim. |
+| ★ Your prompts | Any prompts you've saved with **Save as...**. |
+
+The textarea is read-only in every mode except **Custom (edit below)**.
+For built-ins, that's intentional — use **Save as...** to fork one before
+editing. For saved custom prompts, switch to **Custom (edit below)**, paste
+the saved text, edit it, and save the result under a new name.
+
+### How Auto works
+
+Every time **Test Connection** succeeds, the app reads the model name and
+sorts it into one of four buckets:
+
+| Bucket | Trigger | Prompt used |
+|---|---|---|
+| tiny | ≤ 4.5B (or `phi`, `gemma-2b`, `tinyllama` families) | Buddy (Strict) |
+| small | 4.5B – 10B | Buddy (Compact) |
+| medium | 10B – 40B | Buddy (Full) |
+| large | 40B+, or cloud-class names (`gpt-4*`, `claude-3-opus`, `o1-`, …) | Buddy (Full) |
+
+The size comes from a regex that looks for a bare parameter count in the
+name (`7b`, `70b`, `1.5b`, and so on). If no count is present, the app
+falls back to family heuristics — anything matching `gpt-4`, `claude-3-opus`,
+`claude-sonnet`, or `o1-`/`o3-` lands in `large`; `phi-3`, `gemma-2b`, and
+`tinyllama` land in `tiny`; `gpt-3.5`, `haiku`, `mistral-small`, and
+`mixtral-8x7b` land in `medium`. Everything else defaults to `medium`.
+
+The rationale is practical: models below 4B parameters rarely follow pure
+rule-based instructions reliably, but they're very good at pattern-matching
+examples. Buddy (Strict) is essentially a stack of concrete exchanges that
+show the time-lock in action. Buddy (Full) is the richest prompt but assumes
+the model is good enough to follow abstract rules without a demo.
+
+For online providers, Auto reads the model name from the **Model** field
+in the Connection pane. For local llama.cpp, it reads whatever
+`/v1/models` returned during the last successful Test Connection.
+
+### Saving your own
+
+**Save as...** prompts for a name, then stores the current textarea
+contents as a new custom prompt. It also switches the Mode dropdown to the
+new prompt so you can keep editing and re-saving easily.
+
+Saved prompts appear in the dropdown marked with a star. **Delete** removes
+the currently-selected custom prompt; it's disabled whenever a built-in is
+selected.
+
+### First-run migration
+
+If you had hand-edited the old **System Prompt** textarea before this
+version, your text gets converted on first load into a custom prompt called
+**Migrated prompt**. Nothing is lost, and the Mode dropdown defaults to
+Auto so the new size-aware behavior kicks in for future chats.
+
+### Where prompts live
+
+Saved prompts are stored under `buddyChatXp.prompts.v1` in `localStorage`,
+separate from the main settings blob. Clearing site data wipes them;
+clearing settings doesn't. The currently-selected mode and the in-progress
+`Custom (edit below)` text are stored inside `buddyChatXp.settings.v1`.
+
+The three built-ins are compiled into `xp-common.js` — they don't touch
+storage and can't be deleted, only forked.
+
+### Why prompts differ by size
+
+The Buddy persona needs to enforce two things at once: a warm IM-era
+voice, and a hard refusal to talk about anything after 2007 in past tense.
+The voice is easy; the time-lock is not. A 70B model will honor "never use
+past tense for future things" as written. A 3B model won't, unless it sees
+the rule demonstrated several times. Auto mode picks the version of the
+prompt that's been tuned to actually hold up at whatever size the model is.
+
+If Auto gets it wrong for your model — say, an 8B model that behaves like
+a 3B for instruction-following — just pick a prompt manually from the
+dropdown. The setting sticks until you change it back.
 
 ---
 
@@ -384,7 +477,7 @@ You remember the following things about this user from past conversations:
 Use them naturally if relevant. Do not list them back or announce that
 you remember them. If the user corrects a fact, drop it.
 
-[your normal system prompt follows]
+[your resolved system prompt follows — Auto, built-in, or custom]
 ```
 
 Then your conversation history, then your new message. The model sees
@@ -500,6 +593,12 @@ server's defaults apply unless you change them in your `llama serve` command.
 For online providers, `0.7` is a fine default and most hosted models have
 sensible server-side defaults for the rest.
 
+If you swap models, leave the **System Prompt** Mode on **Auto** and the
+app will pick a prompt that matches the model's size. This matters most
+below about 4B parameters — the small-model prompt includes several
+worked examples of the 2007 time-lock, which the model will follow more
+reliably than an abstract rule.
+
 ---
 
 ## Repository layout
@@ -510,7 +609,7 @@ sensible server-side defaults for the rest.
 | `legacy.html` | Firefox 3.5+, Chrome 4+, Safari 4+, MyPal/Goanna, IE10/11. `XMLHttpRequest` with `Content-Type: text/plain` (no CORS preflight). Streams via `readyState === 3`. Auto-redirects IE8/9 to `ie.html`. |
 | `ie.html` | IE8 / IE9. Uses `XDomainRequest` for cross-origin POST. No streaming — the reply appears all at once. Online providers and sounds are not available in this pipeline. |
 | `xp.css` | Shared XP Luna theme. IE8-safe: no flexbox, no grid, no CSS custom properties. Includes the nudge shake keyframes and the typing indicator styles. |
-| `xp-common.js` | Shared helpers, Web Audio sound engine, emoji filter, settings persistence, conversation history, memory storage, provider layer, About dialog, menu handlers. ES3-only syntax so IE8 can parse it. |
+| `xp-common.js` | Shared helpers, Web Audio sound engine, emoji filter, settings persistence, conversation history, memory storage, system prompt registry, model detection, provider layer, About dialog, menu handlers. ES3-only syntax so IE8 can parse it. |
 | `launch-node.js` | Tiny static file server used as the Node fallback. Zero npm dependencies. |
 | `launch-python.py` | Static file server with explicit MIME types. Fixes the "webpage cannot be displayed" bug on XP machines where the `.html` registry entry is broken. |
 | `launch.sh` | Linux / macOS launcher. Detects OS and Linux distro, picks Python 3 → Python 2 → Node. |
@@ -584,12 +683,14 @@ JavaScript.
 ### Settings persistence
 
 Server URL, provider, per-provider API keys, per-provider models, temperature,
-max tokens, system prompt, sound preference, conversation history, and
-memory facts all persist in `localStorage`. Keys are namespaced:
+max tokens, system prompt mode, saved custom prompts, sound preference,
+conversation history, and memory facts all persist in `localStorage`.
+Keys are namespaced:
 
 | Key | Contents |
 |---|---|
-| `buddyChatXp.settings.v1` | Provider, endpoints, keys, model names, temperature, system prompt |
+| `buddyChatXp.settings.v1` | Provider, endpoints, keys, model names, temperature, max tokens, selected prompt mode, in-progress custom prompt text |
+| `buddyChatXp.prompts.v1` | User-saved custom system prompts |
 | `buddyChatXp.conversations.v1` | History of conversations, capped at 100 |
 | `buddyChatXp.memory.v1` | Facts list and enabled flag |
 | `buddyChatXp.sound` | `on` or `off` |
@@ -606,10 +707,11 @@ To reset everything, clear site data for the origin.
 | Server URL | `http://localhost:8080/v1` | Used when Provider is Local |
 | Endpoint | (per provider) | Used when Provider is online |
 | API Key | (empty) | Stored per provider |
-| Model | (per provider) | Stored per provider |
+| Model | (per provider) | Stored per provider. Also used by Auto to classify the model |
 | Temperature | `0.7` | Bonsai-8B suggests `0.5`; most online providers suggest `0.7` |
 | Max tokens | `512` | Upper bound on reply length |
-| System prompt | Buddy persona | Edit or clear in the sidebar |
+| System prompt mode | Auto (match model) | Dropdown in the System Prompt pane. Auto picks a built-in based on model size |
+| System prompt text | (resolved by mode) | Read-only in Auto and built-in modes. **Custom (edit below)** unlocks |
 | Sound | On | Toggle in the toolbar |
 
 ---
@@ -632,6 +734,16 @@ To reset everything, clear site data for the origin.
 - **Test the sounds** — click anywhere on the page first (browsers block
   audio until user interaction), then click **Nudge** in the toolbar. You
   should hear a buzz and see the window shake.
+- **Test the prompt switcher** — set the Model field to `qwen2.5:1.5b` and
+  click **Test**. The System Prompt Mode dropdown should read *Auto (match
+  model)*, and the textarea should fill with **Buddy (Strict)**. Switch the
+  Model field to `llama-3.3-70b-versatile`, click **Test** again, and the
+  textarea should fill with **Buddy (Full)**. If nothing changes, the model
+  name probably wasn't detected — check the *Model* line under the Test
+  button.
+- **Test a custom prompt** — pick **Custom (edit below)**, type anything,
+  click **Save as...**, name it. It appears in the dropdown marked with a
+  star and its text is used on the next message. **Delete** removes it.
 
 ---
 
@@ -654,6 +766,10 @@ Bug reports and pull requests are welcome. Before you open a PR:
   (`xp.css`, `xp-common.js`, or the shared body markup).
 - Don't introduce a build step. The whole point is that you can open the
   files and read them.
+- If you add or change a built-in prompt in `xp-common.js`, keep it ES3-safe
+  and test it against a small model (1B–3B) as well as a large one — the
+  whole point of the size buckets is that the strict prompt holds up where
+  the full one doesn't.
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 

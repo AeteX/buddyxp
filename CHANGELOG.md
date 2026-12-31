@@ -3,6 +3,45 @@
 All notable changes to BuddyChat XP are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] — 2027-01-01
+
+### Added
+- Three built-in Buddy system prompt variants: Full, Compact, and Strict,
+each tuned for different model sizes and instruction-following capabilities
+- Auto (match model) mode that automatically selects a suitable Buddy
+prompt based on the connected model's detected size and family
+- Model classification with four buckets: tiny (≤ 4.5B), small
+(4.5B–10B), medium (10B–40B), and large (40B+ or cloud-class models)
+- Custom system prompts with a Save as... option that lets users
+create and manage their own prompt variants
+- Saved prompt selection through the System Prompt Mode dropdown
+- Delete option for removing saved custom prompts
+- First-run migration that automatically converts previously edited
+System Prompt text into a saved custom prompt named Migrated prompt
+
+### Changed
+- System Prompt pane now uses a Mode dropdown instead of a single
+freely editable textarea
+- Built-in prompts are read-only by default. Users can switch to
+Custom (edit below) to edit their own prompt text
+- Auto mode now detects the connected model after a successful
+Test Connection and selects the corresponding prompt
+- Saved custom prompts are stored separately from the main settings
+under buddyChatXp.prompts.v1 in localStorage
+- Prompt mode and in-progress custom prompt text are now persisted
+in buddyChatXp.settings.v1
+
+### Notes
+- Auto mode uses the model name returned by /v1/models for local
+llama.cpp connections and the Model field for online providers
+- Model classification uses parameter-count detection and family
+heuristics when a model name doesn't provide a recognizable size
+- Existing hand-edited system prompts are preserved during migration.
+Auto becomes the default mode after migration, while the original
+prompt remains available as Migrated prompt
+- Saved prompts are independent of the main settings, so clearing
+settings does not automatically delete your saved prompt collection
+
 ## [0.1.3] — 2026-10-09
 
 ### Added
